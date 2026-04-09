@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>System Resource Monitor</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body { font-family: sans-serif; display: flex; flex-direction: column; align-items: center; background: #f0f2f5; }
+        .container { width: 80%; margin-top: 50px; background: white; padding: 20px; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+        h1 { color: #333; }
+        canvas { max-height: 400px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>System Resource Monitor</h1>
+        <canvas id="resourceChart"></canvas>
+    </div>
+
+    <script>
+        const ctx = document.getElementById('resourceChart').getContext('2d');
+        const chart = new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: [],
+                datasets: [{
+                    label: 'CPU Usage (%)',
+                    borderColor: 'rgb(255, 99, 132)',
+                    backgroundColor: 'rgba(255, 99, 132, 0.2)',
+                    data: [],
+                    fill: true,
+                }, {
+                    label: 'Memory Usage (%)',
+                    borderColor: 'rgb(54, 162, 235)',
+                    backgroundColor: 'rgba(54, 162, 235, 0.2)',
+                    data: [],
+                    fill: true,
+                }]
+            },
+            options: {
+                responsive: true,
+                scales: {
+                    y: { beginAtZero: true, max: 100 }
+                }
+            }
+        });
+
+        async function updateChart() {
+            try {
+                const response = await fetch('http://localhost:8080/api/metrics?limit=30');
+                const data = await response.json();
+
+                chart.data.labels = data.map(m => new Date(m.timestamp).toLocaleTimeString());
+                chart.data.datasets[0].data = data.map(m => m.cpuUsage);
+                chart.data.datasets[1].data = data.map(m => m.memoryUsage);
+                chart.update();
+            } catch (err) {
+                console.error("Error fetching data:", err);
+            }
+        }
+
+        setInterval(updateChart, 5000);
+        updateChart();
+    </script>
+</body>
+</html>
